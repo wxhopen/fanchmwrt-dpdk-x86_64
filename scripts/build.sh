@@ -40,8 +40,8 @@ cp -r "$ROOT/files" "$SRC/files"
 chmod +x "$SRC/files/etc/init.d/dpdk" \
 	"$SRC/files/etc/uci-defaults/99-fanchm-dpdk-defaults" 2>/dev/null || true
 
-# 2b. 本地包（numactl / dpdk / luci-app-dpdk / luci-theme-tplink）
-for p in numactl dpdk luci-app-dpdk luci-theme-tplink; do
+# 2b. 本地包（numactl / dpdk / luci-app-dpdk）
+for p in numactl dpdk luci-app-dpdk; do
 	rm -rf "$SRC/package/$p"
 	cp -r "$ROOT/package/$p" "$SRC/package/$p"
 done
