@@ -78,7 +78,7 @@ if command -v unsquashfs >/dev/null && [ -n "$ROOTFS_START" ] && [ -n "$ROOTFS_S
 	LISTING="$(unsquashfs -ll "$TMP/rootfs.bin" 2>/dev/null || true)"
 	checks=0
 	for pat in 'librte_net_igc' 'dpdk-testpmd' 'dpdk-l2fwd' 'dpdk-bind.sh' 'usr/lib/lua/luci/controller/dpdk.lua' 'etc/config/dpdk'; do
-		if echo "$LISTING" | grep -q "$pat"; then
+		if grep -q "$pat" <<<"$LISTING"; then
 			echo "[verify] PASS 包含 $pat"
 		else
 			echo "[verify] MISS $pat"
