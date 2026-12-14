@@ -1,0 +1,67 @@
+<%+header%>
+<h2 name="content"><%:DPDK 端口绑定%></h2>
+
+<form method="post" action="<%=luci.dispatcher.build_url('admin','network','dpdk','save')%>">
+<div class="cbi-map">
+	<fieldset class="cbi-section">
+		<legend><%:网卡端口列表%></legend>
+		<p class="cbi-section-descr"><%:ETH0 为管理口，不可绑定。勾选“开机绑定”后点“保存”，重启时自动把该端口交给 DPDK；也可用右侧按钮立即绑定/解绑。%></p>
+		<table class="cbi-section-table">
+			<tr class="cbi-section-table-titles">
+				<th class="cbi-section-table-cell"><%:端口%></th>
+				<th class="cbi-section-table-cell"><%:PCI 地址%></th>
+				<th class="cbi-section-table-cell"><%:设备 ID%></th>
+				<th class="cbi-section-table-cell"><%:当前驱动%></th>
+				<th class="cbi-section-table-cell"><%:绑定状态%></th>
+				<th class="cbi-section-table-cell"><%:开机绑定%></th>
+				<th class="cbi-section-table-cell"><%:操作%></th>
+			</tr>
+<%
+local uci = luci.model.uci.cursor()
+local bound = uci:get("dpdk", "global", "bind_ports") or ""
+local function isbound(pci)
+	for w in bound:gmatch("%S+") do
+		if w == pci then return true end
+	end
+	return false
+end
+for line in luci.sys.exec("/usr/libexec/dpdk-bind.sh list 2>/dev/null"):gmatch("[^\r\n]+") do
+	local ifname, pci, vd, drv = line:match("^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)$")
+	if ifname and pci and drv and ifname ~= "eth0" then
+		local is_vfio = (drv == "vfio-pci")
+%>
+			<tr>
+				<td class="cbi-section-table-cell"><strong><%=ifname%></strong></td>
+				<td class="cbi-section-table-cell"><%=pci%></td>
+				<td class="cbi-section-table-cell"><%=vd%></td>
+				<td class="cbi-section-table-cell"><%=drv%></td>
+				<td class="cbi-section-table-cell"><% if is_vfio then %><span style="color:#090;font-weight:bold"><%:已绑定%></span><% else %><span style="color:#999"><%:未绑定%></span><% end %></td>
+				<td class="cbi-section-table-cell"><input type="checkbox" name="bind" value="<%=pci%>"<%= isbound(pci) and ' checked="checked"' or '' %> /></td>
+				<td class="cbi-section-table-cell">
+<%
+		if is_vfio then
+%>
+					<a class="cbi-button cbi-button-reset" href="<%=luci.dispatcher.build_url('admin','network','dpdk','unbind')%>?pci=<%=pci%>"><%:解绑%></a>
+<%
+		else
+%>
+					<a class="cbi-button cbi-button-apply" href="<%=luci.dispatcher.build_url('admin','network','dpdk','bind')%>?pci=<%=pci%>"><%:绑定%></a>
+<%
+		end
+%>
+				</td>
+			</tr>
+<%
+	end
+end
+%>
+		</table>
+	</fieldset>
+	<fieldset class="cbi-section">
+		<div class="cbi-page-actions">
+			<input class="cbi-button cbi-button-save" type="submit" value="<%:保存开机绑定选择%>" />
+		</div>
+	</fieldset>
+</div>
+</form>
+<%+footer%>
