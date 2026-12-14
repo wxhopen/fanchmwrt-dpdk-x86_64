@@ -1,6 +1,6 @@
--- FanchmWrt LuCI CBI model for DPDK (/etc/config/dpdk)
-m = Map("dpdk", translate("DPDK"),
-	translate("配置 DPDK 端口绑定。管理口 ETH0 切勿绑定，否则会断网。"))
+-- FanchmWrt LuCI CBI model for DPDK 设置 (/etc/config/dpdk)
+m = Map("dpdk", translate("DPDK 设置"),
+	translate("配置 DPDK 大页与运行应用。端口绑定请到“端口绑定”页操作。"))
 
 s = m:section(NamedSection, "global", "dpdk", translate("全局设置"))
 
@@ -12,10 +12,6 @@ o = s:option(Value, "hugepages", translate("2MB 大页数量"))
 o.datatype = "uinteger"
 o.default = "512"
 o.rmempty = false
-
-o = s:option(Value, "bind_ports", translate("绑定端口 (PCI 地址)"),
-	translate("空格分隔，例如：0000:02:00.0 0000:03:00.0。留空表示不绑定。"))
-o.rmempty = true
 
 o = s:option(ListValue, "app", translate("DPDK 应用"))
 o:value("none", translate("仅绑定端口"))
