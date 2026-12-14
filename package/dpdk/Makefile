@@ -18,7 +18,7 @@ define Package/dpdk
   CATEGORY:=Libraries
   TITLE:=Data Plane Development Kit (net/igc PMD)
   URL:=https://www.dpdk.org
-  DEPENDS:=@TARGET_x86_64 +numactl +zlib
+  DEPENDS:=@TARGET_x86_64 +numactl +zlib +jansson +libpcap
 endef
 
 define Package/dpdk/description
