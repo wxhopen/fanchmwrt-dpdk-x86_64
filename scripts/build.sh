@@ -84,6 +84,13 @@ fi
 sed -i "s|@ROOT_PASSWORD@|$ROOT_PASSWORD|g" \
 	"$SRC/files/etc/uci-defaults/99-fanchm-dpdk-defaults"
 
+# 2e. 确保 host python3 存在（meson 交叉文件引用 $(STAGING_DIR_HOST)/bin/python3，DPDK 需要）
+mkdir -p "$SRC/staging_dir/host/bin"
+if [ ! -e "$SRC/staging_dir/host/bin/python3" ]; then
+	ln -sf "$(command -v python3)" "$SRC/staging_dir/host/bin/python3"
+	log "已创建 host python3 软链接 -> $(command -v python3)"
+fi
+
 # 3) 更新并安装 feeds（luci 等）
 if [ ! -d "$SRC/package/feeds/luci" ]; then
 	log "feeds update -a ..."
@@ -112,8 +119,8 @@ log "目标: x86_64 | 根分区: $(grep '^CONFIG_TARGET_ROOTFS_PARTSIZE=' "$SRC/
 # 6) 编译（1-3 小时）
 log "开始编译，并行度 $JOBS ..."
 if ! make -j"$JOBS" 2>&1 | tee -a "$LOG/build.log"; then
-	log "构建失败，用 V=s 单线程重跑 target/linux 以捕获详细错误 ..."
-	make -j1 V=s target/linux/compile 2>&1 | tee -a "$LOG/build.log" || true
+	log "构建失败，用 V=s 单线程重跑失败包以捕获详细错误 ..."
+	make -j1 V=s package/dpdk/compile 2>&1 | tee -a "$LOG/build.log" || true
 	log "构建失败，详见上方日志"
 	exit 1
 fi
