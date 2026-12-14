@@ -1,0 +1,17 @@
+# DPDK 运行配置（由 /etc/init.d/dpdk 与 luci-app-dpdk 读取）
+
+config dpdk 'global'
+	# 是否在开机时执行 DPDK 端口绑定
+	option enabled '0'
+	# 2MB 大页数量（512 个 = 1GB）。小内存机器请调小。
+	option hugepages '512'
+	# 要绑定给 DPDK 的 PCI 地址，空格分隔，例如：
+	#   option bind_ports '0000:02:00.0 0000:03:00.0'
+	# 注意：不要把管理口 ETH0 写进来！
+	option bind_ports ''
+	# DPDK 应用：none（仅绑定端口）/ l2fwd / testpmd
+	option app 'none'
+	# testpmd 附加参数（仅 app=testpmd 时生效）
+	option testpmd_args '-- -i'
+	# 是否使用 IOMMU（默认 0 = 使用 vfio-pci 无 IOMMU 模式，兼容性最好）
+	option iommu '0'

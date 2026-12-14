@@ -1,0 +1,15 @@
+{
+	"luci-app-dpdk": {
+		"description": "Grant access to LuCI DPDK app",
+		"read": {
+			"ubus": {
+				"uci": [ "get", "changes", "commit" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"uci": [ "get", "changes", "commit" ]
+			}
+		}
+	}
+}

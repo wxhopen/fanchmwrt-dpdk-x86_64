@@ -1,0 +1,45 @@
+name: Build x86_64 DPDK firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      root_password:
+        description: '默认 root 密码'
+        required: false
+        default: 'password'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: false
+          swap-storage: true
+
+      - name: Install build dependencies
+        run: bash scripts/setup-host.sh
+
+      - name: Build firmware
+        env:
+          ROOT_PASSWORD: ${{ github.event.inputs.root_password || 'password' }}
+        run: |
+          set -euo pipefail
+          export JOBS="$(nproc)"
+          bash scripts/build.sh
+
+      - name: Upload IMG.GZ
+        uses: actions/upload-artifact@v4
+        with:
+          name: fanchmwrt-dpdk-x86_64-img.gz
+          path: output/*.img.gz
+          retention-days: 7

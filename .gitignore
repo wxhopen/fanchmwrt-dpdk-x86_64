@@ -1,0 +1,10 @@
+# Build env files
+src/
+output/
+logs/
+dl/
+*.img
+*.img.gz
+*.tar.xz
+*.tar.gz
+.DS_Store

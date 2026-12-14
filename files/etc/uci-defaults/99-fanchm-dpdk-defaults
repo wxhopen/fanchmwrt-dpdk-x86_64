@@ -1,0 +1,49 @@
+#!/bin/sh
+# FanchmWrt DPDK 首次启动初始化（执行后自动删除）
+
+# 1) 默认管理密码（首次登录后请在 LuCI 修改）
+PW="@ROOT_PASSWORD@"
+[ -z "$PW" ] && PW="password"
+printf '%s\n%s\n' "$PW" "$PW" | passwd root >/dev/null 2>&1
+
+# 2) 主机名
+uci -q set system.@system[0].hostname='FanchmWrt-DPDK'
+
+# 3) DPDK 配置入库
+uci -q get dpdk.global >/dev/null 2>&1 || {
+	uci -q set dpdk.global=dpdk
+	uci -q set dpdk.global.enabled='0'
+	uci -q set dpdk.global.hugepages='512'
+	uci -q set dpdk.global.bind_ports=''
+	uci -q set dpdk.global.app='none'
+}
+
+uci commit
+
+# 4) 强制默认网络：eth0 为管理口(LAN, 192.168.1.1)，其余端口不预分配
+#    （覆盖 board.d 的自动分配，用户可在 LuCI 里自定义其余端口）
+cat > /etc/config/network <<'EOF'
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config globals 'globals'
+	option ula_prefix 'fd12:3456::/48'
+	option packet_steering '1'
+
+config device
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'eth0'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '192.168.1.1'
+	option netmask '255.255.255.0'
+	option ip6assign '60'
+EOF
+
+exit 0

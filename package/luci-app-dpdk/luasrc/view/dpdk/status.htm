@@ -1,0 +1,16 @@
+<%+header%>
+<h2 name="content"><%:DPDK 状态%></h2>
+
+<div class="cbi-map">
+	<fieldset class="cbi-section">
+		<legend><%:绑定端口 / 大页%></legend>
+		<pre><%=luci.util.pcdata(luci.sys.exec("/usr/libexec/dpdk-bind.sh status 2>/dev/null"))%></pre>
+	</fieldset>
+
+	<fieldset class="cbi-section">
+		<legend><%:网卡设备列表%></legend>
+		<pre><%=luci.util.pcdata(luci.sys.exec("/usr/libexec/dpdk-bind.sh list 2>/dev/null"))%></pre>
+	</fieldset>
+</div>
+
+<%+footer%>

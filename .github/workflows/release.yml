@@ -1,0 +1,43 @@
+name: Release firmware
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: false
+
+      - name: Install build dependencies
+        run: bash scripts/setup-host.sh
+
+      - name: Build firmware
+        env:
+          ROOT_PASSWORD: password
+        run: |
+          set -euo pipefail
+          export JOBS="$(nproc)"
+          bash scripts/build.sh
+
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: output/*.img.gz
+          generate_release_notes: true

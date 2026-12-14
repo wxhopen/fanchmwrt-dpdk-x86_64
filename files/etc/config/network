@@ -1,0 +1,26 @@
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config globals 'globals'
+	option ula_prefix 'fd12:3456::/48'
+	option packet_steering '1'
+
+# 管理口：ETH0 桥接为 LAN，LuCI 默认地址 http://192.168.1.1
+config device
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'eth0'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '192.168.1.1'
+	option netmask '255.255.255.0'
+	option ip6assign '60'
+
+# 其余端口（eth1、eth2、...）默认不分配。
+# 请登录 LuCI -> 网络 -> 接口/交换机，按需配置为 WAN/LAN/自定义，
+# 或在本工程的 luci-app-dpdk 里把数据口绑定给 DPDK。

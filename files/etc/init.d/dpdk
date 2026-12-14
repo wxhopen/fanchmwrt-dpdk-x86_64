@@ -1,0 +1,99 @@
+#!/bin/sh /etc/rc.common
+# FanchmWrt DPDK 端口绑定 / 应用启动脚本
+# 用法：/etc/init.d/dpdk {start|stop|restart|reload|status}
+
+START=95
+STOP=10
+
+USE_PROCD=0
+
+CONFIG=/etc/config/dpdk
+HELPER=/usr/libexec/dpdk-bind.sh
+RUN=/var/run/dpdk
+
+read_config() {
+	enabled=$(uci -q get dpdk.global.enabled 2>/dev/null || echo 0)
+	hugepages=$(uci -q get dpdk.global.hugepages 2>/dev/null || echo 512)
+	bind_ports=$(uci -q get dpdk.global.bind_ports 2>/dev/null || echo '')
+	app=$(uci -q get dpdk.global.app 2>/dev/null || echo 'none')
+	testpmd_args=$(uci -q get dpdk.global.testpmd_args 2>/dev/null || echo '-- -i')
+	iommu=$(uci -q get dpdk.global.iommu 2>/dev/null || echo 0)
+}
+
+setup_hugepages() {
+	[ -n "$hugepages" ] && [ "$hugepages" -gt 0 ] 2>/dev/null || return 0
+	sysctl -w vm.nr_hugepages="$hugepages" >/dev/null 2>&1
+	mkdir -p /mnt/huge
+	mount -t hugetlbfs none /mnt/huge 2>/dev/null || true
+}
+
+start_app() {
+	case "$app" in
+	l2fwd)
+		if [ -x /usr/bin/dpdk-l2fwd ]; then
+			start-stop-daemon -S -b -p "$RUN/l2fwd.pid" -m \
+				-x /usr/bin/dpdk-l2fwd -- -l 0-1 -n 2 -- -p 0x3 -T 1
+		fi
+		;;
+	testpmd)
+		if [ -x /usr/bin/dpdk-testpmd ]; then
+			start-stop-daemon -S -b -p "$RUN/testpmd.pid" -m \
+				-x /usr/bin/dpdk-testpmd -- -l 0-1 -n 2 -- $testpmd_args
+		fi
+		;;
+	esac
+}
+
+stop_app() {
+	for f in "$RUN"/*.pid; do
+		[ -f "$f" ] || continue
+		start-stop-daemon -K -p "$f" -s TERM 2>/dev/null || true
+		rm -f "$f"
+	done
+}
+
+start() {
+	read_config
+	[ "$enabled" = "1" ] || return 0
+
+	mkdir -p "$RUN"
+	setup_hugepages
+
+	if [ -n "$bind_ports" ] && [ -x "$HELPER" ]; then
+		for p in $bind_ports; do
+			"$HELPER" bind "$p"
+		done
+	fi
+
+	start_app
+}
+
+stop() {
+	stop_app
+	read_config
+	if [ -n "$bind_ports" ] && [ -x "$HELPER" ]; then
+		for p in $bind_ports; do
+			"$HELPER" unbind "$p"
+		done
+	fi
+}
+
+restart() {
+	stop
+	start
+}
+
+reload() {
+	restart
+}
+
+status() {
+	read_config
+	echo "DPDK enabled: $enabled"
+	echo "Hugepages:    ${hugepages} (x2MB)"
+	echo "App:          $app"
+	echo "Bound ports:  ${bind_ports:-<none>}"
+	if [ -x "$HELPER" ]; then
+		"$HELPER" status
+	fi
+}
