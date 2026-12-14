@@ -16,7 +16,14 @@ list_devices() {
 		vendor=$(cat "$d/vendor" 2>/dev/null | sed 's/^0x//')
 		device=$(cat "$d/device" 2>/dev/null | sed 's/^0x//')
 		drv=$(readlink "$d/driver" 2>/dev/null | xargs basename 2>/dev/null || echo none)
-		printf '%s  %s:%s  driver=%-12s\n' "$pci" "$vendor" "$device" "$drv"
+		# 接口名（如 eth0 / eth1）
+		ifname='-'
+		for n in "$d"/net/*; do
+			[ -d "$n" ] || continue
+			ifname=$(basename "$n")
+			break
+		done
+		printf '%s %s %s:%s %s\n' "$ifname" "$pci" "$vendor" "$device" "$drv"
 	done
 }
 
