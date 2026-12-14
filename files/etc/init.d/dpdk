@@ -59,6 +59,11 @@ start() {
 	mkdir -p "$RUN"
 	setup_hugepages
 
+	# 绑定前采集 MAC 缓存（供 vfio 态在界面显示 MAC）
+	if [ -x "$HELPER" ]; then
+		"$HELPER" cache >/dev/null 2>&1
+	fi
+
 	if [ -n "$bind_ports" ] && [ -x "$HELPER" ]; then
 		for p in $bind_ports; do
 			"$HELPER" bind "$p"
