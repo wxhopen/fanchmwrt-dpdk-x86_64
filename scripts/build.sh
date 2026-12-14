@@ -47,19 +47,35 @@ for p in numactl dpdk luci-app-dpdk; do
 done
 
 # 2c. 内核配置：VFIO + HUGETLBFS（DPDK 运行时所需）
+# 注意：内核 6.12 下开启 VFIO 会引入一批“新符号”，syncconfig 会逐个交互式询问，
+# 非交互构建会因 EOF 失败。这里把 VFIO 全部子项一次性写死，避免询问。
 KCONF="$SRC/target/linux/x86/64/config-6.12"
 if ! grep -q '^CONFIG_VFIO=y' "$KCONF" 2>/dev/null; then
 	cat >> "$KCONF" <<'EOF'
 
-# ---- FanchmWrt DPDK (added) ----
+# ---- FanchmWrt DPDK (added): VFIO + HUGETLBFS ----
 CONFIG_VFIO=y
-CONFIG_VFIO_PCI=y
-CONFIG_VFIO_NOIOMMU=y
+CONFIG_VFIO_GROUP=y
+CONFIG_VFIO_CONTAINER=y
+# CONFIG_VFIO_DEVICE_CDEV is not set
+# CONFIG_VFIO_DEBUGFS is not set
 CONFIG_VFIO_IOMMU_TYPE1=y
+CONFIG_VFIO_NOIOMMU=y
+# CONFIG_VFIO_MDEV is not set
+CONFIG_VFIO_PCI=y
+# CONFIG_VFIO_PCI_VGA is not set
+# CONFIG_VFIO_PCI_IGD is not set
+# CONFIG_VFIO_PCI_ZDEV_KVM is not set
+# CONFIG_MLX5_VFIO_PCI is not set
+# CONFIG_HISI_ACC_VFIO_PCI is not set
+# CONFIG_PDS_VFIO_PCI is not set
+# CONFIG_VIRTIO_VFIO_PCI is not set
+# CONFIG_NVGRACE_GPU_VFIO_PCI is not set
+# CONFIG_QAT_VFIO_PCI is not set
 CONFIG_HUGETLBFS=y
 CONFIG_HUGETLB_PAGE=y
 EOF
-	log "已向内核配置追加 VFIO / HUGETLBFS"
+	log "已向内核配置追加 VFIO / HUGETLBFS（含全部子项答案）"
 else
 	log "内核 VFIO 已存在，跳过"
 fi
