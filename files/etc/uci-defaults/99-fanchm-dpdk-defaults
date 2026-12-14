@@ -18,6 +18,10 @@ uci -q get dpdk.global >/dev/null 2>&1 || {
 	uci -q set dpdk.global.app='none'
 }
 
+# 4) 流量卸载 (NAT 加速：nftables flow offload，软/硬件)
+uci -q set firewall.@defaults[0].flow_offloading='1'
+uci -q set firewall.@defaults[0].flow_offloading_hw='1'
+
 uci commit
 
 # 4) 强制默认网络：eth0 为管理口(LAN, 192.168.1.1)，其余端口不预分配
