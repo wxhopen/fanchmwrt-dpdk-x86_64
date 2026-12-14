@@ -40,8 +40,8 @@ cp -r "$ROOT/files" "$SRC/files"
 chmod +x "$SRC/files/etc/init.d/dpdk" \
 	"$SRC/files/etc/uci-defaults/99-fanchm-dpdk-defaults" 2>/dev/null || true
 
-# 2b. 本地包（numactl / dpdk / luci-app-dpdk）
-for p in numactl dpdk luci-app-dpdk; do
+# 2b. 本地包（numactl / dpdk / luci-app-dpdk / luci-theme-tplink）
+for p in numactl dpdk luci-app-dpdk luci-theme-tplink; do
 	rm -rf "$SRC/package/$p"
 	cp -r "$ROOT/package/$p" "$SRC/package/$p"
 done
@@ -95,7 +95,12 @@ log "目标: x86_64 | 根分区: $(grep '^CONFIG_TARGET_ROOTFS_PARTSIZE=' "$SRC/
 
 # 6) 编译（1-3 小时）
 log "开始编译，并行度 $JOBS ..."
-make -j"$JOBS" 2>&1 | tee -a "$LOG/build.log"
+if ! make -j"$JOBS" 2>&1 | tee -a "$LOG/build.log"; then
+	log "构建失败，用 V=s 单线程重跑 target/linux 以捕获详细错误 ..."
+	make -j1 V=s target/linux/compile 2>&1 | tee -a "$LOG/build.log" || true
+	log "构建失败，详见上方日志"
+	exit 1
+fi
 
 # 7) 收集产物
 log "收集产物 ..."
