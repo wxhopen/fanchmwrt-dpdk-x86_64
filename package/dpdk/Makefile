@@ -46,6 +46,7 @@ define Package/dpdk/install
 	$(CP) $(PKG_INSTALL_DIR)/usr/bin/dpdk-l2fwd $(1)/usr/bin/ 2>/dev/null || true
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) ./files/dpdk-bind.sh $(1)/usr/libexec/dpdk-bind.sh
+	$(INSTALL_BIN) ./files/dpdk-apply.sh $(1)/usr/libexec/dpdk-apply.sh
 endef
 
 $(eval $(call BuildPackage,dpdk))
