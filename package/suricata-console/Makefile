@@ -29,8 +29,11 @@ endef
 # 下载后端静态二进制（CGO_ENABLED=0，可在 musl 上运行）
 define Build/Prepare
 	$(call Build/Prepare/Default)
-	wget -q -O $(PKG_BUILD_DIR)/suricata-console \
-		https://github.com/niezhicheng/suricata-console/releases/download/v0.1.0/suricata-console-linux-amd64
+	( curl -L --retry 3 -sS -o $(PKG_BUILD_DIR)/suricata-console \
+		https://github.com/niezhicheng/suricata-console/releases/download/v0.1.0/suricata-console-linux-amd64 \
+	  || wget -q -O $(PKG_BUILD_DIR)/suricata-console \
+		https://github.com/niezhicheng/suricata-console/releases/download/v0.1.0/suricata-console-linux-amd64 ) \
+	|| { echo "ERROR: suricata-console binary download failed"; exit 1; }
 	chmod +x $(PKG_BUILD_DIR)/suricata-console
 endef
 
