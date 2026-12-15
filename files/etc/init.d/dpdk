@@ -75,10 +75,13 @@ start() {
 
 stop() {
 	stop_app
-	read_config
-	if [ -n "$bind_ports" ] && [ -x "$HELPER" ]; then
-		for p in $bind_ports; do
-			"$HELPER" unbind "$p"
+	# 解绑所有当前绑定到 vfio 的端口（确保模式切换后正确归还内核驱动）
+	if [ -x "$HELPER" ]; then
+		for d in /sys/bus/pci/devices/*; do
+			[ -d "$d" ] || continue
+			drv=$(readlink "$d/driver" 2>/dev/null | xargs basename 2>/dev/null || echo '')
+			[ "$drv" = "vfio-pci" ] || continue
+			"$HELPER" unbind "$(basename "$d")" >/dev/null 2>&1
 		done
 	fi
 }
