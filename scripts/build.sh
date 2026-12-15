@@ -146,7 +146,7 @@ log "目标: x86_64 | 根分区: $(grep '^CONFIG_TARGET_ROOTFS_PARTSIZE=' "$SRC/
 log "开始编译，并行度 $JOBS ..."
 if ! make -j"$JOBS" 2>&1 | tee -a "$LOG/build.log"; then
 	log "构建失败，用 V=s 单线程重跑失败包以捕获详细错误 ..."
-	make -j1 V=s package/dpdk/compile 2>&1 | tee -a "$LOG/build.log" || true
+	make -j1 V=s package/suricata-console/compile 2>&1 | tee -a "$LOG/build.log" || true
 	log "构建失败，详见上方日志"
 	exit 1
 fi
