@@ -40,8 +40,8 @@ cp -r "$ROOT/files" "$SRC/files"
 chmod +x "$SRC/files/etc/init.d/dpdk" \
 	"$SRC/files/etc/uci-defaults/99-fanchm-dpdk-defaults" 2>/dev/null || true
 
-# 2b. 本地包（numactl / dpdk / luci-app-dpdk）
-for p in numactl dpdk luci-app-dpdk; do
+# 2b. 本地包（numactl / dpdk / luci-app-dpdk / suricata-console）
+for p in numactl dpdk luci-app-dpdk suricata-console; do
 	rm -rf "$SRC/package/$p"
 	cp -r "$ROOT/package/$p" "$SRC/package/$p"
 done
@@ -78,6 +78,32 @@ EOF
 	log "已向内核配置追加 VFIO / HUGETLBFS（含全部子项答案）"
 else
 	log "内核 VFIO 已存在，跳过"
+fi
+
+# 2c2. 内核配置：Docker（dockerd 运行时所需）
+if ! grep -q '^CONFIG_USER_NS=y' "$KCONF" 2>/dev/null; then
+	cat >> "$KCONF" <<'EOF'
+
+# ---- Docker (dockerd) ----
+CONFIG_NAMESPACES=y
+CONFIG_USER_NS=y
+CONFIG_CGROUPS=y
+CONFIG_MEMCG=y
+CONFIG_CGROUP_SCHED=y
+CONFIG_CGROUP_FREEZER=y
+CONFIG_CGROUP_DEVICE=y
+CONFIG_CGROUP_CPUACCT=y
+CONFIG_CPUSETS=y
+CONFIG_VETH=y
+CONFIG_BRIDGE=y
+CONFIG_BRIDGE_NETFILTER=y
+CONFIG_POSIX_MQUEUE=y
+CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
+CONFIG_OVERLAY_FS=y
+EOF
+	log "已向内核配置追加 Docker 所需项"
+else
+	log "内核 USER_NS 已存在，跳过 Docker 配置"
 fi
 
 # 2d. 注入默认 root 密码
