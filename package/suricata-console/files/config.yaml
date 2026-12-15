@@ -1,0 +1,18 @@
+system:
+  env: "prod"
+  addr: 8080
+  router-prefix: ""
+  web-dir: "/usr/share/suricata-console/web"
+suricata:
+  lib-dir: "/etc/suricata-console/lib"
+  log-dir: "/var/log/suricata"
+  image: "jasonish/suricata:7.0"
+  container: "suricata"
+  data-dir: "/etc/suricata-console/data"
+zap:
+  level: "info"
+  format: "console"
+  prefix: ""
+  director: ""
+  show-line: false
+  log-in-console: true
