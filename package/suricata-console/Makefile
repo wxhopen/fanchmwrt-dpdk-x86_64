@@ -37,6 +37,11 @@ define Build/Prepare
 	chmod +x $(PKG_BUILD_DIR)/suricata-console
 endef
 
+# 预编译二进制 + 静态资源，无编译步骤
+define Build/Compile
+	true
+endef
+
 define Package/suricata-console/install
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_DIR) $(1)/usr/share/suricata-console/web
