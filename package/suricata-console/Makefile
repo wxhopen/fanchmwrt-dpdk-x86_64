@@ -2,9 +2,9 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=suricata-console
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
-# 前端静态资源（标准 tarball，OpenWrt 自动下载并解压）
+# 前端静态资源（OpenWrt 只负责下载，解压由 Build/Prepare 显式完成）
 PKG_SOURCE:=suricata-console-web-0.1.0.tar.gz
 PKG_SOURCE_URL:=https://github.com/niezhicheng/suricata-console/releases/download/v0.1.0/
 PKG_HASH:=skip
@@ -22,13 +22,17 @@ define Package/suricata-console
 endef
 
 define Package/suricata-console/description
-  Suricata web console (Go backend + Vue frontend).
-  Backend is a static Go binary; frontend is prebuilt static assets.
+  Suricata web console (Go backend + Vue frontend, login removed).
 endef
 
-# 下载后端静态二进制（CGO_ENABLED=0，可在 musl 上运行）
 define Build/Prepare
 	$(call Build/Prepare/Default)
+	# 显式解压前端（OpenWrt 25.12 的默认 prepare 不会解压此 .tar.gz）
+	mkdir -p $(PKG_BUILD_DIR)/web
+	tar -xzf $(DL_DIR)/$(PKG_SOURCE) -C $(PKG_BUILD_DIR)/web 2>/dev/null || true
+	# 去掉登录界面（isLogin 置真 + 预填固定 token）
+	$(SHELL) ./files/patch-login.sh $(PKG_BUILD_DIR)/web/assets/*.js
+	# 下载后端静态二进制（CGO_ENABLED=0，可在 musl 上运行）
 	( curl -L --retry 3 -sS -o $(PKG_BUILD_DIR)/suricata-console \
 		https://github.com/niezhicheng/suricata-console/releases/download/v0.1.0/suricata-console-linux-amd64 \
 	  || wget -q -O $(PKG_BUILD_DIR)/suricata-console \
@@ -49,9 +53,7 @@ define Package/suricata-console/install
 	$(INSTALL_DIR) $(1)/etc/init.d
 
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/suricata-console $(1)/usr/bin/suricata-console
-	$(CP) $(PKG_BUILD_DIR)/index.html $(1)/usr/share/suricata-console/web/ 2>/dev/null || true
-	$(CP) $(PKG_BUILD_DIR)/assets $(1)/usr/share/suricata-console/web/ 2>/dev/null || true
-	$(CP) $(PKG_BUILD_DIR)/favicon.ico $(1)/usr/share/suricata-console/web/ 2>/dev/null || true
+	$(CP) $(PKG_BUILD_DIR)/web/. $(1)/usr/share/suricata-console/web/ 2>/dev/null || true
 
 	$(INSTALL_BIN) ./files/suricata-console-run.sh $(1)/usr/libexec/suricata-console-run.sh
 	$(INSTALL_BIN) ./files/suricata-console.init $(1)/etc/init.d/suricata-console
